@@ -71,7 +71,7 @@ const ES = {
   'This request expires {date}.': 'Esta solicitud vence el {date}.',
   'Authorize connection': 'Autorizar conexión',
   'Manage agent connections': 'Administrar conexiones de agentes',
-  'The return address could not be verified. Restart the connection from ChatGPT.': 'No se pudo verificar la dirección de regreso. Reinicia la conexión desde ChatGPT.',
+  'The return address could not be verified. Restart the connection from the app you are connecting.': 'No se pudo verificar la dirección de regreso. Reinicia la conexión desde la app que estás conectando.',
   'This connection request could not be verified. Restart it from ChatGPT.': 'No se pudo verificar esta solicitud de conexión. Reiníciala desde ChatGPT.',
   'This connection request expired or is no longer valid. Restart it from ChatGPT.': 'Esta solicitud de conexión venció o ya no es válida. Reiníciala desde ChatGPT.',
   'OAuth connections': 'Conexiones OAuth',

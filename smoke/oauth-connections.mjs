@@ -85,6 +85,9 @@ async function fixture({ language = 'en', width = 390, signedOut = false, scopes
     window.__oauthSignedOut = signedOut;
   }, { language, signedOut });
   await page.route('https://chatgpt.com/**', route => route.fulfill({ contentType: 'text/html', body: '<p>OAuth callback fixture</p>' }));
+  await page.route('https://claude.ai/**', route => route.fulfill({
+    contentType: 'text/html', body: '<p>Claude OAuth callback fixture</p>',
+  }));
   await page.route('https://api.test/**', async route => {
     const request = route.request(), url = new URL(request.url());
     if (request.method() !== 'GET' && /^\/api\/dashboard\/me\/(?:agent-connections|oauth)/.test(url.pathname)) {
@@ -208,6 +211,18 @@ try {
   assert.deepEqual(denial.decisions, [{ transaction, approve: false }]);
   await denial.page.close();
 
+  for (const approve of [true, false]) {
+    const callback = `https://claude.ai/api/mcp/auth_callback?${approve ? 'code=fixture-code' : 'error=access_denied'}&state=fixture-state&iss=https%3A%2F%2Fapi.test`;
+    const claude = await fixture({ scopes: ['sentient:read'], callback });
+    await claude.page.goto(`${origin}/oauth.html?transaction=${transaction}`);
+    await claude.page.getByRole('button', { name: approve ? 'Authorize connection' : 'Cancel', exact: true }).click();
+    await claude.page.waitForURL('https://claude.ai/api/mcp/auth_callback?**', { timeout: 4_000 });
+    assert.equal(claude.page.url(), callback);
+    assert.deepEqual(claude.decisions, [{ transaction, approve }]);
+    assert.deepEqual(claude.errors, []);
+    await claude.page.close();
+  }
+
   const signedOut = await fixture({ signedOut: true, language: 'es' });
   await signedOut.page.goto(`${origin}/oauth.html?transaction=${transaction}`);
   await signedOut.page.getByRole('heading', { name: signedOut.t('Sign in to authorize this connection') }).waitFor();
@@ -275,7 +290,10 @@ try {
   assert.equal(await invalidScope.page.getByRole('button', { name: 'Authorize connection', exact: true }).count(), 0);
   await invalidScope.page.close();
 
-  for (const callback of ['https://evil.example/connector_platform_oauth_redirect', 'https://chatgpt.com.evil.example/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/client/extra', 'http://chatgpt.com/connector_platform_oauth_redirect', 'https://user@chatgpt.com/connector_platform_oauth_redirect', 'javascript:alert(1)', 'https://chatgpt.com/connector_platform_oauth_redirect#token']) {
+  for (const callback of ['https://evil.example/connector_platform_oauth_redirect', 'https://chatgpt.com.evil.example/connector_platform_oauth_redirect', 'https://chatgpt.com/connector/oauth/client/extra', 'http://chatgpt.com/connector_platform_oauth_redirect', 'https://user@chatgpt.com/connector_platform_oauth_redirect', 'javascript:alert(1)', 'https://chatgpt.com/connector_platform_oauth_redirect#token',
+    'https://claude.ai/api/mcp/auth_callback/', 'https://claude.ai/api/mcp/other',
+    'https://claude.ai:443/api/mcp/auth_callback', 'https://claude.ai/api/mcp/auth_callback#fragment',
+    'https://claude.ai.example/api/mcp/auth_callback']) {
     const invalid = await fixture({ callback });
     await invalid.page.goto(`${origin}/oauth.html?transaction=${transaction}`);
     await invalid.page.getByRole('button', { name: 'Authorize connection', exact: true }).click();

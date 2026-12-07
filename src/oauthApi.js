@@ -30,12 +30,15 @@ export async function oauthFetch(path, options = {}) {
 }
 
 export function oauthCallback(value) {
+  const invalidCallback = () => new Error('The return address could not be verified. Restart the connection from the app you are connecting.');
+  if (typeof value !== 'string') throw invalidCallback();
   let url;
   try { url = new URL(value); }
-  catch { throw new Error('The return address could not be verified. Restart the connection from ChatGPT.'); }
-  if (url.origin !== 'https://chatgpt.com' || url.username || url.password || url.hash ||
-    !(url.pathname === '/connector_platform_oauth_redirect' || /^\/connector\/oauth\/[A-Za-z0-9_-]+$/.test(url.pathname))) {
-    throw new Error('The return address could not be verified. Restart the connection from ChatGPT.');
-  }
+  catch { throw invalidCallback(); }
+  const isChatgpt = url.origin === 'https://chatgpt.com' &&
+    (url.pathname === '/connector_platform_oauth_redirect' || /^\/connector\/oauth\/[A-Za-z0-9_-]+$/.test(url.pathname));
+  const isClaude = url.origin === 'https://claude.ai' &&
+    value.split('?', 1)[0] === 'https://claude.ai/api/mcp/auth_callback';
+  if (url.username || url.password || url.hash || (!isChatgpt && !isClaude)) throw invalidCallback();
   return url.href;
 }
